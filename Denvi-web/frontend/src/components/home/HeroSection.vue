@@ -43,36 +43,19 @@ import { Play, BookOpen, Sparkles, MousePointer2 } from 'lucide-vue-next'
         <span class="brillo absolute -left-6 bottom-0 text-2xl text-mor">✦</span>
       </div>
 
-      <div class="relative">
-        
-        <!-- <div class="absolute inset-0 translate-x-5 translate-y-5 rounded-2xl bg-mor/25"></div> -->
+      <div class="relative w-fit mx-auto">
         
         <!-- AQUÍ VA EL DIBUJO: hero-paisaje.png -->
         <img src="/img/DENVI-1.png" alt="Logo DENVI" class="h-120 w-auto" />
-
-        <!-- <div class="relative overflow-hidden rounded-2xl border-4 border-noche bg-noche shadow-2xl">
-          <div class="flex gap-2 px-4 py-3">
-            <span class="h-3.5 w-3.5 rounded-full bg-red-400"></span>
-            <span class="h-3.5 w-3.5 rounded-full bg-pri"></span>
-            <span class="h-3.5 w-3.5 rounded-full bg-green-400"></span>
-          </div>
-          
-          
-          <div class="grid aspect-[16/10] place-items-center bg-gradient-to-b from-azu/60 to-aqu/60 font-titulo text-xl text-white">
-
-            
-            
-          </div>
-
-        </div> -->
-
-
-        <div class="font-titulo absolute -bottom-8 right-30 rotate-[-5deg] rounded-xl bg-noche px-5 py-3 font-mono text-lg text-white shadow-xl">
+        
+        <div class="font-titulo absolute -bottom-10 right-1 rotate-[-5deg] rounded-xl bg-noche px-5 py-3 font-mono text-lg text-white shadow-xl">
           <span class="text-pri">Jugador</span>.<span class="text-aqu">DENVI</span>()<span class="cursor"></span>
         </div>
+
         <MousePointer2 class="absolute -bottom-14 -right-4 text-noche" :size="44" fill="white" />
         <span class="brillo absolute -left-10 bottom-4 text-3xl text-mor">✦</span>
       </div>
+
     </div>
   </section>
 </template>

@@ -31,7 +31,7 @@ async function irA(i) {
 
 <template>
   <!-- PORTADA: solo las dos opciones -->
-  <section v-if="!modo" class="relative overflow-hidden pt-36 pb-24">
+  <section v-if="!modo" class="relative overflow-hidden pt-90 min-h-screen">
     <div class="pixeles right-20 top-32"></div>
     <div class="mx-auto grid max-w-7xl 2xl:max-w-[1600px] items-center gap-12 px-8 lg:grid-cols-[auto_1fr]">
       <!-- DIBUJOO mascota-tutoriales.png -->
@@ -65,7 +65,7 @@ async function irA(i) {
   </section>
 
   <!-- DOCUMENTACIÓN -->
-  <section v-else-if="modo === 'documentacion'" id="documentacion" class="min-h-screen bg-white/60 pt-32 pb-20">
+  <section v-else-if="modo === 'documentacion'" id="documentacion" class="min-h-screen pt-32 pb-32">
     <div class="mx-auto max-w-7xl 2xl:max-w-[1600px] px-8">
       <button class="mb-6 flex items-center gap-2 text-sm font-bold text-mor hover:underline" @click="volverOpciones">
         <ArrowLeft :size="18" /> Volver a las opciones

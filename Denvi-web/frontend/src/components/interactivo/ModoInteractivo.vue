@@ -16,7 +16,7 @@ const sacudir = ref(null)   // índice del nivel bloqueado que se sacude
 // Si tienes el dibujo de la mascota, ponlo en /public y pon aquí su ruta, ej. '/mascota.png'.
 // Con null se usa el monito dibujado en MonitoDenvi.vue.
 // (copia mascota.png a la carpeta public/ de tu proyecto)
-const MASCOTA = '/img/DENVI-1.png'
+const MASCOTA = '/img/pixel-1.png'
 
 // Une cada nivel con los datos de su tema (título e icono)
 const lista = computed(() => niveles.map((n) => {
