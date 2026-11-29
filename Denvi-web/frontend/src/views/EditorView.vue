@@ -108,7 +108,8 @@ function correr() {
   if (ejecutando.value) return
   verTerminal.value = true
   escribir('info', `$ denvi ${actual.value.nombre}\n`)
-  ejecutar(actual.value.codigo)
+  const mapa = Object.fromEntries(archivos.value.map(a => [a.nombre, a.codigo]))
+  ejecutar(actual.value.codigo, mapa)
 }
 function teclas(e) {
   if (e.key === 'Tab') {

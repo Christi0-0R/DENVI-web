@@ -4,6 +4,7 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.concurrent.CancellationException;
@@ -29,6 +30,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Component
 public class EjecucionHandler extends TextWebSocketHandler {
+
+    /** Tamano maximo de un mensaje entrante (codigo + archivos del explorador): 2 MB. */
+    public static final int MAX_MENSAJE = 2 * 1024 * 1024;
 
     private static final int MAX_SALIDA = 100_000;
     private static final int LIMITE_SEG = 120;           // tiempo total máximo (incluye esperar al usuario)
@@ -67,10 +71,29 @@ public class EjecucionHandler extends TextWebSocketHandler {
     }
 
     @Override
-    protected void handleTextMessage(WebSocketSession ws, TextMessage message) throws Exception {
-        JsonNode msg = json.readTree(message.getPayload());
+    public void afterConnectionEstablished(WebSocketSession ws) {
+        // el limite por defecto es 8 KB: lo subimos para esta sesion
+        ws.setTextMessageSizeLimit(MAX_MENSAJE);
+        ws.setBinaryMessageSizeLimit(MAX_MENSAJE);
+    }
+
+    @Override
+    protected void handleTextMessage(WebSocketSession ws, TextMessage message) {
+        JsonNode msg;
+        try {
+            msg = json.readTree(message.getPayload());
+        } catch (Exception e) {
+            enviar(ws, null, Map.of("tipo", "error",
+                    "error", ErrorDto.simple("Mensaje invalido", "No se pudo leer el mensaje del cliente")));
+            return;
+        }
         switch (msg.path("tipo").asText()) {
-            case "ejecutar" -> iniciar(ws, msg.path("codigo").asText(""));
+            case "ejecutar" -> {
+                Map<String, String> archivos = new HashMap<>();
+                msg.path("archivos").fields()
+                        .forEachRemaining(e -> archivos.put(e.getKey(), e.getValue().asText("")));
+                iniciar(ws, msg.path("codigo").asText(""), archivos);
+            }
             case "entrada" -> {
                 Sesion s = sesiones.get(ws.getId());
                 if (s != null) {
@@ -83,11 +106,19 @@ public class EjecucionHandler extends TextWebSocketHandler {
     }
 
     @Override
+    public void handleTransportError(WebSocketSession ws, Throwable exception) {
+        System.err.println("[DENVI] error de transporte WebSocket: " + exception);
+    }
+
+    @Override
     public void afterConnectionClosed(WebSocketSession ws, CloseStatus status) {
+        if (status.getCode() != CloseStatus.NORMAL.getCode()) {
+            System.err.println("[DENVI] conexion cerrada: " + status);
+        }
         detener(ws.getId());
     }
 
-    private void iniciar(WebSocketSession ws, String codigo) {
+    private void iniciar(WebSocketSession ws, String codigo, Map<String, String> archivos) {
         detener(ws.getId());
         Sesion[] ref = new Sesion[1];
         EntradaInteractiva entrada = new EntradaInteractiva(() -> enviar(ws, ref[0], Map.of("tipo", "entrada")));
@@ -95,7 +126,7 @@ public class EjecucionHandler extends TextWebSocketHandler {
         ref[0] = s;
         sesiones.put(ws.getId(), s);
 
-        s.tarea = pool.submit(() -> correr(ws, s, codigo));
+        s.tarea = pool.submit(() -> correr(ws, s, codigo, archivos));
         s.limite = reloj.schedule(() -> {
             s.motivo = "El programa supero los " + LIMITE_SEG + " segundos (posible ciclo infinito)";
             Future<?> t = s.tarea;
@@ -119,7 +150,7 @@ public class EjecucionHandler extends TextWebSocketHandler {
         }
     }
 
-    private void correr(WebSocketSession ws, Sesion s, String codigo) {
+    private void correr(WebSocketSession ws, Sesion s, String codigo, Map<String, String> archivos) {
         AtomicInteger total = new AtomicInteger();
         OutputStream flujo = new OutputStream() {
             @Override
@@ -148,6 +179,7 @@ public class EjecucionHandler extends TextWebSocketHandler {
             ArchivoContext arbol = servicio.parsear(codigo);
             denviCustomVisitor visitor = new denviCustomVisitor(out, new Scanner(s.entrada, StandardCharsets.UTF_8), true);
             visitor.directorioBase = Paths.get(DIR_IMPORTS).toAbsolutePath().toString();
+            visitor.archivosVirtuales.putAll(archivos);   // archivos del explorador para los Import
             visitor.visit(arbol);
             enviar(ws, s, Map.of("tipo", "fin"));
         } catch (Throwable e) {

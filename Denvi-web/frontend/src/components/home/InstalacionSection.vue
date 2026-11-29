@@ -118,7 +118,7 @@ async function copiar(texto) {
     </div>
 
     <!-- Verificar, desinstalar, notas -->
-    <div class="mt-3 grid gap-3 lg:grid-cols-[1.3fr_1fr]">
+    <div class="mt-3 gap-3 place-items-center lg:grid-cols-[1.3fr_1fr]">
       <article class="rounded-xl bg-noche p-4 text-white">
         <h3 class="text-sm font-bold">Comprueba que quedó instalado</h3>
         <div class="mt-3 grid gap-3">
@@ -145,21 +145,21 @@ async function copiar(texto) {
           </div>
         </div>
       </article>
-
-      <article class="flex items-start gap-3 rounded-xl border border-noche/10 bg-white p-4">
-
-        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-noche/10 text-noche">
-
-          <Trash2 :size="20" />
-        </div>
-        <div>
-          <h3 class="text-sm font-bold">Desinstalar</h3>
-          <p class="mt-0.5 text-xs leading-snug text-noche/60">
-            Doble clic en <code class="font-mono text-noche">desinstalar-denvi.bat</code>. Borra DENVI y lo quita del PATH.
-          </p>
-        </div>
-      </article>
     </div>
+    
+    <article class="flex mt-3 items-start gap-3 rounded-xl border border-noche/10 bg-white p-4">
+
+      <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-noche/10 text-noche">
+
+        <Trash2 :size="20" />
+      </div>
+      <div>
+        <h3 class="text-sm font-bold">Desinstalar</h3>
+        <p class="mt-0.5 text-xs leading-snug text-noche/60">
+          Doble clic en <code class="font-mono text-noche">desinstalar-denvi.bat</code>. Borra DENVI y lo quita del PATH.
+        </p>
+      </div>
+    </article>
 
     <div class="mt-3 grid gap-3 md:grid-cols-2">
       <p class="flex items-start gap-2 rounded-xl bg-mor/10 px-4 py-3 text-xs text-noche/70">

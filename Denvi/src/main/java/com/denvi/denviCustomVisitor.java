@@ -18,6 +18,7 @@ import java.util.Scanner;
 import java.util.Set;
 import java.util.StringJoiner;
 
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -243,7 +244,8 @@ public class denviCustomVisitor extends denviBaseVisitor<Simbolo> {
     public final HashMap<String, EscnivelContext> tablaNiveles = new HashMap<>();
     public final HashMap<String, Set<String>> portales = new HashMap<>();
     public String directorioBase = ".";
-
+    public final Map<String, String> archivosVirtuales = new HashMap<>();
+    
     /** Tipos de suceso de la forma corta. Para agregar uno nuevo basta ampliar este catalogo. */
     private static final Set<String> CATALOGO_SUCESOS =
             new LinkedHashSet<>(Arrays.asList("Choque", "Toma", "Ingreso", "Egreso"));
@@ -342,28 +344,43 @@ public class denviCustomVisitor extends denviBaseVisitor<Simbolo> {
         return null;
     }
 
-    /** Lee otro archivo, lo parsea y registra sus clases. */
+    /** Lee otro archivo (del explorador o de disco), lo parsea y registra sus clases. */
     private void cargarArchivo(ParserRuleContext ctx, String ruta) {
-        Path archivo = Paths.get(directorioBase).resolve(ruta).toAbsolutePath().normalize();
-        if (!importados.add(archivo.toString())) {
-            return; // ya estaba importado
-        }
-        if (!Files.exists(archivo)) {
-            throw new DenviException.ImportacionInvalida(ctx, "no se encontro el archivo " + archivo);
+        String normal = ruta.replace('\\', '/');
+        String corto = normal.substring(normal.lastIndexOf('/') + 1);
+        String virtual = archivosVirtuales.containsKey(ruta) ? ruta
+                    : archivosVirtuales.containsKey(corto) ? corto : null;
+
+        CharStream flujo;
+        Path archivo = null;
+        if (virtual != null) {
+            if (!importados.add("virtual:" + virtual)) {
+                return; // ya estaba importado
+            }
+            flujo = CharStreams.fromString(archivosVirtuales.get(virtual), virtual);
+        } else {
+            archivo = Paths.get(directorioBase).resolve(ruta).toAbsolutePath().normalize();
+            if (!importados.add(archivo.toString())) {
+                return;
+            }
+            if (!Files.exists(archivo)) {
+                throw new DenviException.ImportacionInvalida(ctx,
+                        "no se encontro " + ruta + " (ni en el explorador ni en " + archivo + ")");
+            }
+            try {
+                flujo = CharStreams.fromPath(archivo);
+            } catch (IOException e) {
+                throw new DenviException.ImportacionInvalida(ctx, "no se pudo leer " + archivo);
+            }
         }
 
-        ArchivoContext arbol;
-        try {
-            denviLexer lexer = new denviLexer(CharStreams.fromPath(archivo));
-            lexer.removeErrorListeners();
-            lexer.addErrorListener(new DenviErrorListener());
-            denviParser parser = new denviParser(new CommonTokenStream(lexer));
-            parser.removeErrorListeners();
-            parser.addErrorListener(new DenviErrorListener());
-            arbol = parser.archivo();
-        } catch (IOException e) {
-            throw new DenviException.ImportacionInvalida(ctx, "no se pudo leer " + archivo);
-        }
+        denviLexer lexer = new denviLexer(flujo);
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(new DenviErrorListener());
+        denviParser parser = new denviParser(new CommonTokenStream(lexer));
+        parser.removeErrorListeners();
+        parser.addErrorListener(new DenviErrorListener());
+        ArchivoContext arbol = parser.archivo();
 
         if (arbol.archclase() == null) {
             throw new DenviException.ImportacionInvalida(ctx,
@@ -371,7 +388,9 @@ public class denviCustomVisitor extends denviBaseVisitor<Simbolo> {
         }
 
         String dirAnterior = directorioBase;
-        directorioBase = archivo.getParent().toString();
+        if (archivo != null) {
+            directorioBase = archivo.getParent().toString();
+        }
         try {
             visit(arbol);
         } finally {

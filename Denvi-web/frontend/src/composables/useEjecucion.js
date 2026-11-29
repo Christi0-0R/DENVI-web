@@ -25,14 +25,15 @@ export function useEjecucion() {
 
   function reiniciar() { cerrar(); limpiar() }
 
-  function ejecutar(codigo) {
+  // archivos: { 'Jugador.clase.dnv': 'codigo...', ... } (los del explorador)
+  function ejecutar(codigo, archivos = {}) {
     cerrar()
     ejecutando.value = true
     const w = new WebSocket(WS_URL)
     ws = w
     let termino = false
 
-    w.onopen = () => w.send(JSON.stringify({ tipo: 'ejecutar', codigo }))
+    w.onopen = () => w.send(JSON.stringify({ tipo: 'ejecutar', codigo, archivos }))
 
     w.onmessage = (e) => {
       if (ws !== w) return
@@ -55,9 +56,13 @@ export function useEjecucion() {
       cerrar()
     }
 
-    w.onclose = () => {
+    w.onclose = (e) => {
       if (ws !== w) return
-      if (!termino) escribir('error', '\nSe perdió la conexión con el servidor.\n')
+      if (!termino) {
+        escribir('error', e.code === 1009
+          ? '\nEl código es demasiado grande para el servidor (límite de mensaje WebSocket).\n'
+          : `\nSe perdió la conexión con el servidor (código ${e.code}).\n`)
+      }
       cerrar()
     }
   }
